@@ -1,0 +1,97 @@
+<div class="mx-auto flex w-full max-w-[720px] flex-col gap-4 px-5 py-10 sm:px-0">
+  <div class="relative">
+    <button type="button" id="pair-button" class="flex h-9 items-center gap-3 text-[22px] font-semibold leading-none" aria-haspopup="menu" aria-expanded="false" aria-controls="pair-menu">
+      <span>{{ primary_name }}</span>
+      <span class="text-muted" aria-hidden="true">–</span>
+      <span>{{ secondary_name }}</span>
+    </button>
+    <div id="pair-menu" hidden role="menu" class="absolute top-full z-30 mt-1.5 w-[200px] rounded-2xl border border-line bg-white p-2 shadow-[0_8px_24px_rgb(28_25_21/0.12)]">
+      <div class="px-3 pb-2 pt-1.5">
+        <p class="text-sm font-semibold">Language pair</p>
+        <p class="mt-1 text-xs font-medium leading-4 text-muted">Meaning uses the primary language</p>
+      </div>
+      <div class="mx-2 h-px bg-line"></div>
+      <div class="mt-1.5 flex flex-col gap-0.5">
+        {% for item in pairs %}
+          <a href="{{ item.url }}" role="menuitem" class="rounded-lg px-3 py-2 text-sm font-semibold {% if item.selected %}bg-teal text-white{% else %}text-ink{% endif %}">{{ item.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-2xl border border-line bg-white">
+    <form id="search-form" action="{% url 'card' %}" method="get" class="flex h-[68px] items-center gap-3 px-[18px]">
+      <label class="min-w-0 flex-1">
+        <span class="sr-only">Word</span>
+        <input id="search-q" type="search" name="word" value="{{ field_value }}" placeholder="Enter a word" autocomplete="off" hx-get="{% url 'suggest' %}" hx-include="#card-pair" hx-trigger="input[this.value.trim().length > 0] changed delay:500ms" hx-target="#search-results" hx-swap="innerHTML" hx-sync="this:replace" hx-push-url="false" class="w-full bg-transparent text-[28px] font-medium leading-none text-ink outline-none {% if field_bn %}font-bn{% elif field_ar %}font-ar{% endif %} [&::-webkit-search-cancel-button]:appearance-none">
+      </label>
+      <a id="search-clear" href="{{ clear_url }}" class="text-[22px] leading-none text-muted {% if not field_value %}hidden{% endif %}" aria-label="Clear search">×</a>
+      <input type="hidden" id="card-pair" name="pair" value="{{ card_pair }}">
+    </form>
+    <div id="search-results">
+      {% if mode == "card" %}
+        {% include "core/partials/word_profile.html" %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    const input = document.getElementById("search-q");
+    const results = document.getElementById("search-results");
+    const clear = document.getElementById("search-clear");
+    const button = document.getElementById("pair-button");
+    const menu = document.getElementById("pair-menu");
+
+    function fieldClass() {
+      const text = input.value;
+      const bangla = /[\u0980-\u09FF]/.test(text);
+      const arabic = /[\u0600-\u06FF]/.test(text);
+      input.className = "w-full bg-transparent text-[28px] font-medium leading-none text-ink outline-none [&::-webkit-search-cancel-button]:appearance-none" + (bangla ? " font-bn" : arabic ? " font-ar" : "");
+    }
+
+    button.addEventListener("click", function () {
+      const open = menu.hidden;
+      menu.hidden = !open;
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", function (event) {
+      if (button.contains(event.target) || menu.contains(event.target)) return;
+      menu.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+    });
+
+    function closeMenu() {
+      menu.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+    }
+
+    input.addEventListener("input", function () {
+      closeMenu();
+      fieldClass();
+      clear.classList.toggle("hidden", !input.value.trim());
+      if (!input.value.trim()) results.innerHTML = "";
+    });
+
+    results.addEventListener("keydown", function (event) {
+      const items = [...results.querySelectorAll("[data-suggestion]")];
+      const index = items.indexOf(document.activeElement);
+      if (index === -1) return;
+      if (event.key === "ArrowDown" && index < items.length - 1) {
+        event.preventDefault();
+        items[index + 1].focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (index === 0) input.focus();
+        else items[index - 1].focus();
+      }
+    });
+
+    input.addEventListener("keydown", function (event) {
+      const items = [...results.querySelectorAll("[data-suggestion]")];
+      if (!items.length || event.key !== "ArrowDown") return;
+      event.preventDefault();
+      items[0].focus();
+    });
+  })();
+</script>

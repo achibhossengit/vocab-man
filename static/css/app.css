@@ -662,6 +662,12 @@
   .font-bn {
     font-family: var(--font-bn);
   }
+  .font-ar {
+    font-family: "Noto Sans Arabic", "Inter Tight", sans-serif;
+  }
+  #pair-menu {
+    top: calc(100% + 8px);
+  }
   .font-sans {
     font-family: var(--font-sans);
   }

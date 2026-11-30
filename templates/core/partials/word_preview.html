@@ -3,7 +3,28 @@
   <ul>
     {% for suggestion in suggestions %}
       <li class="border-t border-line first:border-t-0">
-        <a href="{% url 'home' %}?q={{ query|urlencode }}&word={{ suggestion.word|urlencode }}&pair={{ card_pair|urlencode }}" data-suggestion class="block px-[18px] py-2 text-base text-ink outline-none focus:outline-none {% if suggestion.word|lower == query|lower %}font-semibold{% else %}font-medium{% endif %} {% if suggestion.bn %}font-bn{% endif %}">{{ suggestion.word }}</a>
+        {% if suggestion.word %}
+          <a href="{% url 'card' %}?word={{ suggestion.word|urlencode }}&pair={{ card_pair|urlencode }}" data-suggestion class="flex items-center gap-3 px-[18px] py-2 text-ink outline-none focus:outline-none {% if forloop.first %}bg-teal-soft{% endif %}">
+            <span class="shrink-0 text-base font-semibold {% if suggestion.bn %}font-bn{% elif suggestion.ar %}font-ar{% endif %}">{{ suggestion.word }}</span>
+            {% if suggestion.pos %}
+              <span class="shrink-0 text-sm text-muted">{{ suggestion.pos|join:", " }}</span>
+            {% endif %}
+            {% if suggestion.meanings %}
+              <span class="flex min-w-0 flex-wrap gap-2">
+                {% for meaning in suggestion.meanings %}
+                  <span class="rounded-md bg-line px-2.5 py-1.5 text-xs font-medium {% if suggestion.meaning_bn %}font-bn{% endif %}">{{ meaning }}</span>
+                {% endfor %}
+              </span>
+            {% endif %}
+          </a>
+        {% else %}
+          <div class="flex items-center gap-3 px-[18px] py-2 {% if forloop.first %}bg-teal-soft{% endif %}">
+            <span class="flex-1"></span>
+            {% for meaning in suggestion.meanings %}
+              <span class="rounded-md bg-line px-2.5 py-1.5 text-xs font-medium {% if suggestion.meaning_bn %}font-bn{% endif %}">{{ meaning }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
       </li>
     {% endfor %}
   </ul>

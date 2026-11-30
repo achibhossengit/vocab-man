@@ -1,0 +1,46 @@
+<div class="border-t border-line px-[18px] py-4">
+  {% if profile %}
+    <div class="flex flex-col gap-4">
+      {% if profile.meanings %}
+        <div>
+          <p class="text-sm font-semibold text-muted">Meanings</p>
+          <div class="mt-1 flex flex-wrap gap-2">
+            {% for meaning in profile.meanings %}
+              <span class="rounded-md bg-line px-2.5 py-1.5 text-xs font-medium {% if profile.meaning_bn %}font-bn{% endif %}">{{ meaning }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      {% if profile.pos %}
+        <div>
+          <p class="text-sm font-semibold text-muted">Parts of speech</p>
+          <p class="mt-1 text-sm font-semibold">{{ profile.pos|join:", " }}</p>
+        </div>
+      {% endif %}
+      {% if profile.synonyms %}
+        <div>
+          <p class="text-sm font-semibold text-muted">Synonyms</p>
+          <p class="mt-1 text-base font-medium {% if profile.word_bn %}font-bn{% elif profile.word_ar %}font-ar{% endif %}">{{ profile.synonyms|join:", " }}</p>
+        </div>
+      {% endif %}
+      {% if profile.antonyms %}
+        <div>
+          <p class="text-sm font-semibold text-muted">Antonyms</p>
+          <p class="mt-1 text-base font-medium {% if profile.word_bn %}font-bn{% elif profile.word_ar %}font-ar{% endif %}">{{ profile.antonyms|join:", " }}</p>
+        </div>
+      {% endif %}
+      {% if profile.examples %}
+        <div>
+          <p class="text-sm font-semibold text-muted">Examples</p>
+          <div class="mt-1 flex flex-col gap-2">
+            {% for example in profile.examples %}
+              <p class="text-base {% if profile.word_bn %}font-bn{% elif profile.word_ar %}font-ar{% endif %}">{{ example }}</p>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  {% elif word %}
+    <p class="text-sm text-muted">No profile for this word.</p>
+  {% endif %}
+</div>
