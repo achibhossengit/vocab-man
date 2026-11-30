@@ -48,82 +48,68 @@ class WordLan(models.TextChoices):
     AR = "ar", "Arabic"
 
 
+def lan_codes():
+    return tuple(
+        f"{primary}-{secondary}"
+        for primary in WordLan.values
+        for secondary in WordLan.values
+        if primary != secondary
+    )
+
+
+def _text_list(value, *, lower_ascii=False):
+    if not isinstance(value, list):
+        return []
+    cleaned = []
+    seen = set()
+    for item in value:
+        if not isinstance(item, str):
+            continue
+        text = " ".join(item.split())
+        if lower_ascii and text.isascii():
+            text = text.lower()
+        key = text.casefold()
+        if not text or key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(text)
+    return cleaned
+
+
 class WordProfile(models.Model):
-    Lan = WordLan
-
-    lan = models.CharField(max_length=16, choices=Lan.choices)
+    lan_code = models.CharField(max_length=16)
     word = models.CharField(max_length=255)
-    pos = models.CharField(max_length=64)
-    definition = models.TextField()
-    example = models.TextField()
+    meanings = models.JSONField(default=list)
+    pos = models.JSONField(default=list)
+    synonyms = models.JSONField(default=list)
+    antonyms = models.JSONField(default=list)
+    examples = models.JSONField(default=list)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                models.functions.Lower("lan"),
+                models.functions.Lower("lan_code"),
                 models.functions.Lower("word"),
-                models.functions.Lower("pos"),
-                name="unique_word_profile_lan_word_pos",
+                name="unique_word_profile_lan_code_word",
             ),
             models.CheckConstraint(
-                condition=models.Q(lan__in=WordLan.values),
-                name="word_profile_lan_known",
+                condition=models.Q(lan_code__in=lan_codes()),
+                name="word_profile_lan_code_known",
             ),
         ]
         indexes = [
-            models.Index(fields=["lan", "word"], name="word_profile_lan_word"),
+            models.Index(fields=["lan_code", "word"], name="word_profile_lan_code_word"),
         ]
 
     def save(self, *args, **kwargs):
-        self.lan = self.lan.strip().lower()
+        self.lan_code = self.lan_code.strip().lower()
         self.word = " ".join(self.word.split())
-        self.pos = " ".join(self.pos.split())
-        if self.pos.isascii():
-            self.pos = self.pos.lower()
-        self.definition = " ".join(self.definition.split())
-        self.example = " ".join(self.example.split())
+        self.meanings = _text_list(self.meanings)
+        self.pos = _text_list(self.pos, lower_ascii=True)
+        self.synonyms = _text_list(self.synonyms)
+        self.antonyms = _text_list(self.antonyms)
+        self.examples = _text_list(self.examples)
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.word} ({self.lan}, {self.pos})"
-
-
-class WordRelation(models.Model):
-    class Kind(models.TextChoices):
-        SYNONYM = "syn", "synonym"
-        ANTONYM = "ant", "antonym"
-
-    source = models.ForeignKey(
-        WordProfile,
-        on_delete=models.CASCADE,
-        related_name="relations_as_source",
-    )
-    target = models.ForeignKey(
-        WordProfile,
-        on_delete=models.CASCADE,
-        related_name="relations_as_target",
-    )
-    relation = models.CharField(max_length=16, choices=Kind.choices)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["source", "target", "relation"],
-                name="unique_word_relation",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(source__lt=models.F("target")),
-                name="word_relation_source_before_target",
-            ),
-        ]
-        indexes = [
-            models.Index(fields=["target", "relation"], name="word_relation_target"),
-        ]
-
-    def save(self, *args, **kwargs):
-        if self.source_id and self.target_id and self.source_id > self.target_id:
-            self.source_id, self.target_id = self.target_id, self.source_id
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.source_id} {self.relation} {self.target_id}"
+        return f"{self.word} ({self.lan_code})"
