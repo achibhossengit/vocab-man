@@ -28,10 +28,6 @@ class UserManager(BaseUserManager):
 class User(AbstractUser):
     username = None
     email = models.EmailField("email address", unique=True)
-    daily_word_limit = models.PositiveSmallIntegerField(
-        default=10,
-        help_text="Distinct words this account may send to the model per UTC day.",
-    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -42,19 +38,9 @@ class User(AbstractUser):
         return self.email
 
 
-class WordLan(models.TextChoices):
-    EN = "en", "English"
-    BN = "bn", "Bangla"
-    AR = "ar", "Arabic"
-
-
-def lan_codes():
-    return tuple(
-        f"{primary}-{secondary}"
-        for primary in WordLan.values
-        for secondary in WordLan.values
-        if primary != secondary
-    )
+class LanCode(models.TextChoices):
+    EN_BN = "en-bn", "English – Bangla"
+    AR_BN = "ar-bn", "Arabic – Bangla"
 
 
 def _text_list(value, *, lower_ascii=False):
@@ -93,7 +79,7 @@ class WordProfile(models.Model):
                 name="unique_word_profile_lan_code_word",
             ),
             models.CheckConstraint(
-                condition=models.Q(lan_code__in=lan_codes()),
+                condition=models.Q(lan_code__in=LanCode.values),
                 name="word_profile_lan_code_known",
             ),
         ]
